@@ -1,0 +1,40 @@
+flowchart TD
+
+    A[Start Transfer Processing]
+        --> B[Validate Transfer]
+
+    B --> C{Valid?}
+
+    C -- No --> D[Mark FAILED]
+
+    C -- Yes --> E[Validate Accounts]
+
+    E --> F{Accounts Valid?}
+
+    F -- No --> D
+
+    F -- Yes --> G[Create Savepoint]
+
+    G --> H[Update Account Balances]
+
+    H --> I{Balance Update Success?}
+
+    I -- No --> L[Rollback To Savepoint]
+
+    I -- Yes --> J[Create Transaction Records]
+
+    J --> K{Transaction Records Created?}
+
+    K -- No --> L
+
+    L --> D
+
+    K -- Yes --> M[Mark Transfer COMPLETED]
+
+    M --> N{Status Updated?}
+
+    N -- Yes --> O[Commit Transaction]
+
+    N -- No --> L
+
+    O --> P([End])

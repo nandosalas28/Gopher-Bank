@@ -1,0 +1,25 @@
+sequenceDiagram
+
+    participant W1 as Worker 1
+    participant DB as PostgreSQL
+    participant W2 as Worker 2
+
+    W1->>DB: BEGIN
+
+    W1->>DB: SELECT PENDING<br/>FOR UPDATE SKIP LOCKED LIMIT 10
+
+    DB-->>W1: Transfers 1-10 (locked)
+
+    W2->>DB: BEGIN
+
+    W2->>DB: SELECT PENDING<br/>FOR UPDATE SKIP LOCKED LIMIT 10
+
+    DB-->>W2: Transfers 11-20 (skips locked rows)
+
+    W1->>DB: UPDATE status = PROCESSING
+
+    W1->>DB: COMMIT
+
+    W2->>DB: UPDATE status = PROCESSING
+
+    W2->>DB: COMMIT

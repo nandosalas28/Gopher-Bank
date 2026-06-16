@@ -1,0 +1,28 @@
+flowchart TD
+
+    A[Start RetrieveBatch] --> B[BEGIN TRANSACTION]
+
+    B --> C[SELECT transfers<br/>WHERE status = PENDING<br/>ORDER BY created_at<br/>LIMIT 10<br/>FOR UPDATE SKIP LOCKED]
+
+    C --> D{Query Error?}
+
+    D -- Yes --> E[ROLLBACK]
+    E --> F[Return Error]
+
+    D -- No --> G{Any Transfers Found?}
+
+    G -- No --> H[COMMIT]
+    H --> I[Return Empty Batch]
+
+    G -- Yes --> J[Build List of Transfer IDs]
+
+    J --> K[UPDATE transfers<br/>SET status = PROCESSING<br/>WHERE id IN claimed IDs]
+
+    K --> L{Update Error?}
+
+    L -- Yes --> M[ROLLBACK]
+    M --> F
+
+    L -- No --> N[COMMIT]
+
+    N --> O[Return Claimed Transfers]

@@ -1,0 +1,16 @@
+flowchart TD
+
+    A[Worker Loop]
+
+    A --> B[Retrieve Batch]
+
+    B --> C{Transfers Found?}
+
+    C -- No --> D[Sleep 1s]
+    D --> A
+
+    C -- Yes --> E[Process Transfer 1]
+    E --> F[Process Transfer 2]
+    F --> G[Process Transfer N]
+
+    G --> A

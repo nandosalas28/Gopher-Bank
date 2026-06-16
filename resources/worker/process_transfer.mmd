@@ -1,0 +1,52 @@
+flowchart TD
+
+    A[Start Transaction] --> B[Lock Transfer Row]
+
+    B --> C{Transfer Exists?}
+    C -- No --> Z1[Fail Transfer]
+    C -- Yes --> D{Status = PROCESSING?}
+
+    D -- No --> Z1
+    D -- Yes --> E{Same Account?}
+
+    E -- Yes --> Z1
+    E -- No --> F{Amount > 0?}
+
+    F -- No --> Z1
+    F -- Yes --> G[Lock Source Account]
+
+    G --> H{Source Account Exists?}
+    H -- No --> Z1
+    H -- Yes --> I{Source ACTIVE?}
+
+    I -- No --> Z1
+    I -- Yes --> J{Enough Balance?}
+
+    J -- No --> Z1
+    J -- Yes --> K[Lock Destination Account]
+
+    K --> L{Destination Exists?}
+    L -- No --> Z1
+    L -- Yes --> M{Destination ACTIVE or BLOCKED?}
+
+    M -- No --> Z1
+    M -- Yes --> N[Create Savepoint]
+
+    N --> O[Debit Source Account]
+    O --> P[Credit Destination Account]
+
+    P --> Q[Create Transaction Records]
+
+    Q --> R{Transaction Records Created?}
+
+    R -- No --> S[Rollback to Savepoint]
+    S --> Z1
+
+    R -- Yes --> T[Mark Transfer COMPLETED]
+
+    T --> U[Commit Transaction]
+    U --> V[End]
+
+    Z1 --> W[Mark Transfer FAILED]
+    W --> X[Commit]
+    X --> V

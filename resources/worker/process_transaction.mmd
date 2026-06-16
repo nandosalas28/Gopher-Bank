@@ -1,0 +1,104 @@
+flowchart TD
+
+    A[Start ProcessTransaction] --> B[Begin Database Transaction]
+
+    B --> C[Lock Transfer Record FOR UPDATE]
+    C --> D{Transfer Found?}
+
+    D -- No --> E[Return Transfer Not Found]
+    D -- Yes --> F{Status = PROCESSING?}
+
+    F -- No --> F1[Fail Transfer]
+    F -- Yes --> G{FromAccount != ToAccount?}
+
+    G -- No --> G1[Fail Transfer: Same Account]
+    G -- Yes --> H{Amount > 0?}
+
+    H -- No --> H1[Fail Transfer: Invalid Amount]
+    H -- Yes --> I[Lock Source Account]
+
+    I --> J{Source Account Found?}
+    J -- No --> J1[Fail Transfer]
+    J -- Yes --> K{Source ACTIVE?}
+
+    K -- No --> K1[Fail Transfer]
+    K -- Yes --> L{BANK_RESERVE?}
+
+    L -- No --> M{Sufficient Balance?}
+    M -- No --> M1[Fail Transfer]
+    M -- Yes --> N[Lock Destination Account]
+
+    L -- Yes --> N
+
+    N --> O{Destination Found?}
+    O -- No --> O1[Fail Transfer]
+    O -- Yes --> P{ACTIVE or BLOCKED?}
+
+    P -- No --> P1[Fail Transfer]
+    P -- Yes --> Q[Create Savepoint SP]
+
+    Q --> R{From != BANK_RESERVE?}
+
+    R -- Yes --> S[Debit Source Balance]
+    R -- No --> T
+
+    S --> S1{Debit Successful?}
+
+    S1 -- No --> RB1[Rollback To Savepoint SP]
+    RB1 --> FT1[Mark Transfer FAILED]
+
+    S1 -- Yes --> T
+
+    T{To != BANK_RESERVE?}
+
+    T -- Yes --> U[Credit Destination Balance]
+    T -- No --> V
+
+    U --> U1{Credit Successful?}
+
+    U1 -- No --> RB2[Rollback To Savepoint SP]
+    RB2 --> FT2[Mark Transfer FAILED]
+
+    U1 -- Yes --> V
+
+    V{Transfer Type}
+
+    V -- Deposit --> W[Create Deposit Transaction]
+    V -- Withdrawal --> X[Create Withdrawal Transaction]
+    V -- Transfer --> Y[Create Transfer Out Transaction]
+
+    Y --> Z[Create Transfer In Transaction]
+
+    W --> AA{Transaction Records Created?}
+    X --> AA
+    Z --> AA
+
+    AA -- No --> AB[Rollback To Savepoint SP]
+    AB --> AC[Mark Transfer FAILED]
+
+    AA -- Yes --> AD[Update Transfer Status COMPLETED]
+
+    AD --> AE{Status Updated?}
+
+    AE -- No --> AF[Rollback To Savepoint SP]
+    AF --> AG[Mark Transfer FAILED]
+
+    AE -- Yes --> AH[Commit Transaction]
+
+    AH --> AI[End Success]
+
+    F1 --> AJ[Commit FAILED Status]
+    G1 --> AJ
+    H1 --> AJ
+    J1 --> AJ
+    K1 --> AJ
+    M1 --> AJ
+    O1 --> AJ
+    P1 --> AJ
+
+    AJ --> AK[End Failed]
+
+    FT1 --> AK
+    FT2 --> AK
+    AC --> AK
+    AG --> AK
